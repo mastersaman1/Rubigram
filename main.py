@@ -5,6 +5,9 @@ import urllib.request
 import urllib.error
 import ssl
 import certifi
+import os.path
+import arabic_reshaper
+from bidi.algorithm import get_display
 from datetime import datetime
 
 from kivy.app import App
@@ -22,6 +25,24 @@ from kivy.uix.popup import Popup
 
 API_BASE = "https://botapi.rubika.ir/v3"
 BG, PANEL, ACCENT, TEXT, MUTED = "#101820", "#192630", "#35B9A6", "#F2F6F7", "#9FB0B8"
+
+# Android system Arabic fonts; use the first available font for Persian glyph coverage.
+FONT_CANDIDATES = (
+    "/system/fonts/NotoNaskhArabicUI-Regular.ttf",
+    "/system/fonts/NotoNaskhArabic-Regular.ttf",
+    "/system/fonts/NotoSansArabic-Regular.ttf",
+    "/system/fonts/DroidSans.ttf",
+)
+PERSIAN_FONT = next((p for p in FONT_CANDIDATES if os.path.isfile(p)), None)
+
+
+def rtl(value):
+    """Shape Persian/Arabic letters and apply bidirectional display ordering."""
+    value = str(value)
+    try:
+        return get_display(arabic_reshaper.reshape(value))
+    except Exception:
+        return value
 
 
 def api_call(token, method, payload=None):
@@ -65,18 +86,17 @@ class RubigramApp(App):
                 saved = json.load(f).get("token", "")
             if saved:
                 self.token_input.text = saved
-                self.login_status.text = "در حال اتصال…"
+                self.set_text(self.login_status, "در حال اتصال…")
                 threading.Thread(target=self.login_worker, args=(saved,), daemon=True).start()
         except Exception:
             pass
         return self.root_box
 
     def label(self, value, size=14, color=TEXT, **kw):
-        return Label(text=str(value), font_size=dp(size), color=get_color_from_hex(color),
-                     halign="right", valign="middle", **kw)
+        return Label(text=(str(value) if kw.get("markup") else rtl(value)), font_name=PERSIAN_FONT or "Roboto", font_size=dp(size), color=get_color_from_hex(color),\n                     halign="right", valign="middle", **kw)
 
-    def button(self, value, callback, color=ACCENT, height=46):
-        b = Button(text=value, size_hint_y=None, height=dp(height), background_normal="",
+    def set_text(self, widget, value):\n        widget.text = rtl(value)\n\n    def button(self, value, callback, color=ACCENT, height=46):
+        b = Button(text=rtl(value), font_name=PERSIAN_FONT or "Roboto", size_hint_y=None, height=dp(height), background_normal="",
                    background_color=get_color_from_hex(color), color=get_color_from_hex("#071614"),
                    font_size=dp(15), bold=True)
         b.bind(on_release=lambda *_: callback())
@@ -87,7 +107,7 @@ class RubigramApp(App):
         self.root_box.add_widget(self.label("[b]Rubigram[/b]", 30, ACCENT, markup=True, size_hint_y=None, height=dp(65)))
         self.root_box.add_widget(self.label("مدیریت و گفت‌وگوی ربات روبیکا", 15, MUTED, size_hint_y=None, height=dp(35)))
         self.root_box.add_widget(self.label("توکن ربات", 14, TEXT, size_hint_y=None, height=dp(30)))
-        self.token_input = TextInput(hint_text="توکن را وارد کن", password=True, multiline=False,
+        self.token_input = TextInput(hint_text=rtl("توکن را وارد کن"), font_name=PERSIAN_FONT or "Roboto", password=True, multiline=False,
             size_hint_y=None, height=dp(52), padding=[dp(12), dp(14)], background_normal="",
             background_active="", background_color=get_color_from_hex(PANEL),
             foreground_color=get_color_from_hex(TEXT), cursor_color=get_color_from_hex(ACCENT))
@@ -101,9 +121,9 @@ class RubigramApp(App):
     def login(self):
         token = self.token_input.text.strip()
         if not token:
-            self.login_status.text = "ابتدا توکن را وارد کن."
+            self.set_text(self.login_status, "ابتدا توکن را وارد کن.")
             return
-        self.login_status.text = "در حال بررسی توکن…"
+        self.set_text(self.login_status, "در حال بررسی توکن…")
         threading.Thread(target=self.login_worker, args=(token,), daemon=True).start()
 
     def login_worker(self, token):
@@ -115,11 +135,11 @@ class RubigramApp(App):
             Clock.schedule_once(lambda dt: self.login_error(msg))
 
     def login_error(self, message):
-        self.login_status.text = "اتصال ناموفق: " + message[:180]
+        self.set_text(self.login_status, "اتصال ناموفق: " + message[:180])
 
     def login_ok(self, token, info):
         self.token = token
-        self.bot_name = pick(info, "name", "username", "bot_name", default="ربات روبیکا")
+        bot_data = pick(info, "bot", default=info)\n        self.bot_name = pick(bot_data, "name", "username", "bot_name", default="ربات روبیکا")
         self.offset = None
         try:
             with open(os.path.join(self.user_data_dir, "session.json"), "w", encoding="utf-8") as f:
@@ -168,7 +188,7 @@ class RubigramApp(App):
             scroll.add_widget(messages)
             self.chat_area.add_widget(scroll)
             compose = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(6))
-            self.message_input = TextInput(hint_text="پیام…", multiline=False, background_normal="",
+            self.message_input = TextInput(hint_text=rtl("پیام…"), font_name=PERSIAN_FONT or "Roboto", multiline=False, background_normal="",
                 background_active="", background_color=get_color_from_hex(PANEL),
                 foreground_color=get_color_from_hex(TEXT), cursor_color=get_color_from_hex(ACCENT),
                 padding=[dp(10), dp(12)])
@@ -217,7 +237,7 @@ class RubigramApp(App):
     def updates_failed(self, message):
         self.busy = False
         if hasattr(self, "status"):
-            self.status.text = "خطا: " + message[:130]
+            self.set_text(self.status, "خطا: " + message[:130])
 
     def apply_updates(self, updates, next_offset):
         self.busy = False
@@ -249,7 +269,7 @@ class RubigramApp(App):
                 fresh += 1
             chat["preview"], chat["stamp"] = str(body), stamp
         if hasattr(self, "status"):
-            self.status.text = f"به‌روزرسانی خودکار فعال است • {fresh} پیام تازه"
+            self.set_text(self.status, f"به‌روزرسانی خودکار فعال است • {fresh} پیام تازه")
         if self.active_chat is None or self.active_chat in self.chats:
             self.render()
 
