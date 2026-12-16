@@ -351,18 +351,16 @@ class CrashReportApp(App):
 
 
 if __name__ == "__main__":
+    app = RubigramApp()
     try:
-        RubigramApp().run()
+        app.run()
     except BaseException:
         import traceback
         report = traceback.format_exc()
         try:
-            from kivy.app import App as KivyApp
-            app = KivyApp.get_running_app()
-            if app:
-                report_path = os.path.join(app.user_data_dir, "crash-report.txt")
-                with open(report_path, "w", encoding="utf-8") as report_file:
-                    report_file.write(report)
+            report_path = os.path.join(app.user_data_dir, "crash-report.txt")
+            with open(report_path, "w", encoding="utf-8") as report_file:
+                report_file.write(report)
         except Exception:
             pass
         try:
