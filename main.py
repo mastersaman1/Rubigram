@@ -3,6 +3,8 @@ import os
 import threading
 import urllib.request
 import urllib.error
+import ssl
+import certifi
 from datetime import datetime
 
 from kivy.app import App
@@ -27,7 +29,8 @@ def api_call(token, method, payload=None):
     body = json.dumps(payload or {}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=20) as response:
+        ssl_context = ssl.create_default_context(cafile=certifi.where())
+        with urllib.request.urlopen(req, timeout=20, context=ssl_context) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:250]}")
