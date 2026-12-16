@@ -93,9 +93,13 @@ class RubigramApp(App):
         return self.root_box
 
     def label(self, value, size=14, color=TEXT, **kw):
-        return Label(text=(str(value) if kw.get("markup") else rtl(value)), font_name=PERSIAN_FONT or "Roboto", font_size=dp(size), color=get_color_from_hex(color),\n                     halign="right", valign="middle", **kw)
+        return Label(text=(str(value) if kw.get("markup") else rtl(value)), font_name=PERSIAN_FONT or "Roboto", font_size=dp(size), color=get_color_from_hex(color),
+                     halign="right", valign="middle", **kw)
 
-    def set_text(self, widget, value):\n        widget.text = rtl(value)\n\n    def button(self, value, callback, color=ACCENT, height=46):
+    def set_text(self, widget, value):
+        widget.text = rtl(value)
+
+    def button(self, value, callback, color=ACCENT, height=46):
         b = Button(text=rtl(value), font_name=PERSIAN_FONT or "Roboto", size_hint_y=None, height=dp(height), background_normal="",
                    background_color=get_color_from_hex(color), color=get_color_from_hex("#071614"),
                    font_size=dp(15), bold=True)
@@ -139,7 +143,8 @@ class RubigramApp(App):
 
     def login_ok(self, token, info):
         self.token = token
-        bot_data = pick(info, "bot", default=info)\n        self.bot_name = pick(bot_data, "name", "username", "bot_name", default="ربات روبیکا")
+        bot_data = pick(info, "bot", default=info)
+        self.bot_name = pick(bot_data, "name", "username", "bot_name", default="ربات روبیکا")
         self.offset = None
         try:
             with open(os.path.join(self.user_data_dir, "session.json"), "w", encoding="utf-8") as f:
