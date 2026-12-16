@@ -324,5 +324,49 @@ class RubigramApp(App):
         self.show_login()
 
 
+class CrashReportApp(App):
+    """Fallback screen that keeps Python startup exceptions visible to the user."""
+    def __init__(self, report, **kwargs):
+        super().__init__(**kwargs)
+        self.report = report
+
+    def build(self):
+        self.title = "Rubigram - Crash report"
+        root = BoxLayout(orientation="vertical", padding=dp(12), spacing=dp(10))
+        root.add_widget(Label(
+            text="Rubigram هنگام اجرا با خطا روبه‌رو شد.\nاز این صفحه اسکرین‌شات بگیر و بفرست.",
+            size_hint_y=None, height=dp(80), color=(1, 0.45, 0.45),
+            halign="center", valign="middle"
+        ))
+        details = TextInput(
+            text=self.report, readonly=True, multiline=True,
+            size_hint_y=1, font_size=dp(11)
+        )
+        root.add_widget(details)
+        root.add_widget(Label(
+            text="گزارش در حافظه داخلی برنامه نیز ذخیره شده است.",
+            size_hint_y=None, height=dp(32)
+        ))
+        return root
+
+
 if __name__ == "__main__":
-    RubigramApp().run()
+    try:
+        RubigramApp().run()
+    except BaseException:
+        import traceback
+        report = traceback.format_exc()
+        try:
+            from kivy.app import App as KivyApp
+            app = KivyApp.get_running_app()
+            if app:
+                report_path = os.path.join(app.user_data_dir, "crash-report.txt")
+                with open(report_path, "w", encoding="utf-8") as report_file:
+                    report_file.write(report)
+        except Exception:
+            pass
+        try:
+            CrashReportApp(report).run()
+        except BaseException:
+            print(report)
+            raise
